@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aigen"
+version = "0.1.0"
+description = "Research code: truth-table-conditioned AIG generation (layered DAG generative models, RL, ABC repair)"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["aigen*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

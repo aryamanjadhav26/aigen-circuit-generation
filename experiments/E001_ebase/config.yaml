@@ -1,0 +1,33 @@
+# E001 — E-base (docs/research_provenance.md §2.2). Run on PACE:
+#   sbatch scripts/pace/run_experiment.sbatch experiments/E001_ebase/config.yaml
+id: E001
+seed: 0                      # one training seed for early experiments (team decision 2026-10-27)
+data_root: datasets
+controls: [random, shuffled]
+eval: {K: 16, temperature: 1.0, tables_per_chunk: 32}
+abort_on_gate_fail: false    # record gate failures in the report instead of stopping
+train_defaults:
+  lr: 3.0e-4
+  warmup: 1000
+  weight_decay: 0.01
+  grad_clip: 1.0
+  num_workers: 6
+  ckpt_every: 1000
+  log_every: 100
+  net: {d: 256, heads: 8, layers: 6, ff: 1024, dk: 128, dropout: 0.0}
+overfit:                     # G1: memorise 32 GraphBench training functions (no augmentation)
+  refs: graphbench/in6_out1/train.npz
+  count: 32
+  K: 16
+  pass_exact: 0.95
+  train: {mode: layer, steps: 6000, batch_size: 64, warmup: 200, augment: false, eval_every: 500, early_stop: true}
+arms:
+  stage_a:                   # development arm: 4-input functions, NPN-class split
+    refs: stage_a/refs_size.npz
+    split: npn_train
+    train: {mode: layer, steps: 10000, batch_size: 128, augment: true}
+    eval_cohorts: [C-A-fit, C-A-test]
+  b6:                        # main arm: GraphBench 6-in/1-out
+    refs: graphbench/in6_out1/train.npz
+    train: {mode: layer, steps: 30000, batch_size: 128, augment: true}
+    eval_cohorts: [C-B6-fit, C-B6-val]

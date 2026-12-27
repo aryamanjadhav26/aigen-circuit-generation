@@ -1,0 +1,26 @@
+# E104: ABC's &deepsyn started from the beam-of-4 decomposition circuit instead of the PLA (no training, CPU);
+# docs/DESIGN_NOTE.md §8 item 2.
+#   python scripts/deepsyn_start.py experiments/E104_deepsyn_from_decomposition/config.yaml
+# Parent: E101's deepsyn1 / deepsyn20 (start = strash of the PLA). Single change: the start circuit.
+id: E104
+data_root: datasets
+frontier_run: E101
+cohorts: {C-B6-val: 1000, C-B7-val: 500, C-B8-val: 300}
+chunk: 10                      # tables per ABC process (as E101)
+timeout_per_table: 120         # seconds on top of the deepsyn limit; a batch over the limit is recorded as missing
+deepsyn_secs: [1, 20]
+starts:
+  pla:   {kind: pla}                                                         # E101's start, rerun in this job
+  size:  {kind: abc, script: "strash; resyn2; resyn2; dc2; resyn2rs; resyn2"} # control: an optimized, non-decomposed start
+  beam4: {kind: decompose, care: true, width: 4}                             # E102's beam of 4 (rebuilt; deterministic)
+primary: [beam4@20, pla@20]
+primary_min_gates: 0.5
+primary_min_share: 0.01        # "met" = at least max(0.5 gate, 1% of pla@20) fewer, CI upper bound < 0
+primary_required: C-B8-val
+contrasts:
+  - [beam4@20, pla@20]         # primary
+  - [beam4@20, size@20]        # decomposition structure vs any optimized start
+  - [size@20, pla@20]
+  - [beam4@1, pla@1]
+  - [beam4@1, size@1]
+  - [beam4@1, pla@20]          # decomposition + 1 s against 20 s from the PLA (speed)

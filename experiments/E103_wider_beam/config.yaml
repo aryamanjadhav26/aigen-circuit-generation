@@ -1,0 +1,35 @@
+# E103: ceiling above the beam of 4 on E102's decision space (no training, CPU); docs/DESIGN_NOTE.md §8 item 1.
+#   python scripts/decomp_headroom.py experiments/E103_wider_beam/config.yaml
+# Parent: E102 (beam of 4, care-row reuse, gates-first key). Single change: beam width 4 -> 16 -> 64.
+# Secondary (reported, not decided on): the depth-first search key at widths 4 and 16.
+id: E103
+data_root: datasets
+frontier_run: E101             # reads runs/E101/frontier_<cohort>_<limit>.npz
+cohorts: {C-B6-val: 1000, C-B7-val: 500, C-B8-val: 300}
+chunk: 2                       # tables per worker job (wide beams take up to ~15 s per 8-input table)
+cleanup: resyn2
+cec_share: 0.02
+arms:
+  greedy:       {kind: decompose, care: true, width: 1}                # E102's greedy (rebuilt; deterministic)
+  beam4:        {kind: decompose, care: true, width: 4}                # E102's beam of 4 (rebuilt; deterministic)
+  beam16:       {kind: decompose, care: true, width: 16}
+  beam64:       {kind: decompose, care: true, width: 64}
+  beam4_depth:  {kind: decompose, care: true, width: 4,  key: depth}   # least depth first, then fewest gates
+  beam16_depth: {kind: decompose, care: true, width: 16, key: depth}
+primary: [beam64, beam4]       # wider beam, gates key, circuits as built
+primary_min_gates: 0.5
+primary_min_share: 0.02        # "met" = the wider beam saves at least max(0.5 gate, 2% of beam4), CI upper bound < 0
+primary_required: C-B8-val     # ... on 8 inputs and on at least one of 6 and 7 inputs
+decision_key: beam4_below_ceiling
+contrasts:
+  - [beam64, beam4]            # primary
+  - [beam16, beam4]
+  - [beam64, beam16]
+  - [beam4, greedy]            # E102's step, reproduced
+  - [beam64, greedy]           # the most a better chooser can save over greedy in this decision space
+  - [beam4_depth, beam4]       # gates paid for the depth key
+  - [beam16_depth, beam16]
+depth_contrasts:
+  - [beam4_depth, beam4]
+  - [beam16_depth, beam16]
+  - [beam64, beam4]            # does the wider gates-first beam deepen circuits further?

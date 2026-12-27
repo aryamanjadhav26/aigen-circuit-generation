@@ -1,0 +1,21 @@
+# E027 - no-network search and textbook baselines, and the cost of guaranteed correction. No training.
+#   python scripts/search_baselines.py experiments/E027_search_baselines/config.yaml
+# A source whose samples are not there yet is listed as missing. Running this again adds it.
+id: E027
+seed: 0
+data_root: datasets
+orders: 60
+batch: 64
+cohorts:
+  C-B6-fit: {grid: [11, 14], K: 8}
+  C-B6-val: {grid: [11, 14], K: 8}
+  C-A-fit: {grid: [6, 4], K: 16}
+  C-A-test: {grid: [6, 4], K: 16}
+sources:
+  E017 on training tables: {run_dir: runs/E017, arm: b6_depth, cohort: C-B6-fit}
+  E017 on held-out tables: {run_dir: runs/E017, arm: b6_depth, cohort: C-B6-val}
+  E025 longer training: {run_dir: runs/E025, arm: b6_long, cohort: C-B6-val}
+  E026 second seed: {run_dir: runs/E026, arm: b6_depth, cohort: C-B6-val}
+  E032 fixed reference: {run_dir: runs/E032, arm: b6_depth, cohort: C-B6-val}
+  E015 on training functions: {run_dir: runs/E015, arm: a4_every_cell, cohort: C-A-fit}
+  E015 on held-out functions: {run_dir: runs/E015, arm: a4_every_cell, cohort: C-A-test}

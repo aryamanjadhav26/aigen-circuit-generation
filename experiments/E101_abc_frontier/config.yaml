@@ -1,0 +1,21 @@
+# E101: ABC's size-depth frontier on the fixed cohorts (no training, CPU). Scoreboard for E102 and later
+# (docs/DESIGN_NOTE.md P6, §8 item 1).
+#   python scripts/abc_frontier.py experiments/E101_abc_frontier/config.yaml
+id: E101
+data_root: datasets
+cohorts: {C-B6-val: 1000, C-B7-val: 500, C-B8-val: 300}
+chunk: 10                      # tables per ABC process; seconds per table = batch wall time / chunk
+timeout_per_table: 120         # seconds; a batch that exceeds chunk x this is recorded as missing
+budgets: [1, 10]               # fixed ABC time budgets (seconds per table) for the placement tables
+cleanup: resyn2                # clean-up script applied to the dataset circuit (and to every E102 construction)
+scripts:                       # ABC command lines after read_pla (aigen/abc.py adds a final strash)
+  strash: "strash"
+  balance: "strash; balance"
+  resyn2: "strash; resyn2"
+  compress2rs: "strash; compress2rs"
+  size: "strash; resyn2; resyn2; dc2; resyn2rs; resyn2"
+  delay: "strash; resyn2; &get -n; &dch; &if -g; &syn2; &if -g; &put; balance"
+  delay_sop: "strash; &get -n; &st; &sopb; &dsdb; &synch2; &if -g; &st; &put; balance"
+  deepsyn1: "strash; &get -n; &deepsyn -T 1; &put"
+  deepsyn5: "strash; &get -n; &deepsyn -T 5; &put"
+  deepsyn20: "strash; &get -n; &deepsyn -T 20; &put"

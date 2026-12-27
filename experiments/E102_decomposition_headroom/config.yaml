@@ -1,0 +1,30 @@
+# E102: headroom of decomposition choices (no training, CPU); docs/DESIGN_NOTE.md §8 item 2.
+#   python scripts/decomp_headroom.py experiments/E102_decomposition_headroom/config.yaml [--build-only]
+id: E102
+data_root: datasets
+frontier_run: E101             # reads runs/E101/frontier_<cohort>_<limit>.npz
+cohorts: {C-B6-val: 1000, C-B7-val: 500, C-B8-val: 300}
+chunk: 5                       # tables per worker job
+cleanup: resyn2
+cec_share: 0.02                # share of each arm's circuits also checked by ABC's equivalence check
+arms:
+  library:      {kind: library}                          # E099's split to 4-input library leaves (fixed baseline)
+  shannon:      {kind: shannon}                          # full split, order x_{n-1} .. x_0
+  rule:         {kind: decompose, care: false, width: 0} # fixed rule, exact-table reuse only
+  rule_care:    {kind: decompose, care: true,  width: 0} # + care-row reuse
+  greedy_exact: {kind: decompose, care: false, width: 1} # choices, exact-table reuse only
+  greedy:       {kind: decompose, care: true,  width: 1} # choices + care-row reuse
+  beam4:        {kind: decompose, care: true,  width: 4} # beam of 4 + care-row reuse
+primary: [beam4, rule_care]    # choices with reuse held fixed, circuits as built
+primary_min_gates: 2
+primary_min_share: 0.05        # needs a drop of max(2 gates, 5% of rule_care) with the CI upper bound below 0
+primary_required: C-B8-val     # ... on 8 inputs and on at least one of 6 and 7 inputs
+contrasts:
+  - [beam4, rule_care]         # choices (primary)
+  - [rule_care, rule]          # care-row reuse under the fixed rule (mechanism)
+  - [greedy_exact, rule]       # choices without care-row reuse (mechanism)
+  - [greedy, rule_care]        # greedy choices with reuse
+  - [beam4, greedy]            # beam width
+  - [rule, library]            # support-based leaves against the fixed-depth library split
+  - [beam4, library]
+  - [beam4, dataset]
